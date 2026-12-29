@@ -1,701 +1,207 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#075985">
 
-<title>دفتر المحل الذكي</title>
+  <title>دفتر المحل الذكي</title>
 
-<style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  font-family: Tahoma, Arial, sans-serif;
-  background: #f1f5f9;
-  margin: 0;
-  color: #1e293b;
-}
-
-header {
-  background: #075985;
-  color: white;
-  padding: 22px;
-  text-align: center;
-}
-
-header h2 {
-  margin: 0 0 10px;
-}
-
-nav {
-  display: flex;
-  overflow-x: auto;
-  gap: 8px;
-  background: white;
-  padding: 12px;
-}
-
-button {
-  background: #0284c7;
-  color: white;
-  border: none;
-  padding: 12px 16px;
-  border-radius: 9px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-nav button {
-  white-space: nowrap;
-}
-
-main {
-  padding: 15px;
-  max-width: 900px;
-  margin: auto;
-}
-
-.page {
-  display: none;
-}
-
-.page.active {
-  display: block;
-}
-
-.card {
-  background: white;
-  padding: 18px;
-  margin-bottom: 14px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px #00000010;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(140px, 1fr)
-  );
-  gap: 12px;
-}
-
-.stat {
-  background: white;
-  padding: 18px;
-  border-radius: 12px;
-}
-
-.stat strong {
-  display: block;
-  font-size: 20px;
-  margin-top: 10px;
-  color: #0369a1;
-}
-
-input, select {
-  width: 100%;
-  padding: 12px;
-  margin: 7px 0 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-}
-
-label {
-  font-weight: bold;
-  font-size: 14px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 500px;
-}
-
-th, td {
-  padding: 12px;
-  border-bottom: 1px solid #e2e8f0;
-  text-align: right;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-.notice {
-  background: #fef3c7;
-  padding: 12px;
-  border-radius: 9px;
-}
-
-#message {
-  color: #15803d;
-  font-weight: bold;
-}
-</style>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
 
 <header>
-  <h2>📒 دفتر المحل الذكي</h2>
-  إدارة محلك ومتابعة أرباحك من مكان واحد
+  <h1>📒 دفتر المحل الذكي</h1>
+  <p>إدارة محلك ومتابعة أرباحك من مكان واحد</p>
 </header>
 
-<nav>
-  <button onclick="showPage('dashboard')">
-    الرئيسية
-  </button>
-
-  <button onclick="showPage('products')">
-    المنتجات
-  </button>
-
-  <button onclick="showPage('sales')">
-    المبيعات
-  </button>
-
-  <button onclick="showPage('expenses')">
-    المصروفات
-  </button>
-
-  <button onclick="showPage('reports')">
-    التقارير
-  </button>
-</nav>
+<nav id="navigation"></nav>
 
 <main>
 
-<p id="message" role="status"></p>
+  <p id="message" role="status"></p>
+
+  <!-- لوحة التحكم -->
+  <section id="dashboard" class="page active">
+    <h2>لوحة التحكم</h2>
+    <div id="statistics" class="grid"></div>
 
-<!-- لوحة التحكم -->
+    <div class="card">
+      <h3>تنبيهات المخزون</h3>
+      <div id="stockAlerts"></div>
+    </div>
+  </section>
 
-<section id="dashboard" class="page active">
+  <!-- المنتجات -->
+  <section id="products" class="page">
+    <h2>إدارة المنتجات</h2>
 
-<h2>لوحة التحكم</h2>
+    <form id="productForm" class="card">
 
-<div id="statistics" class="stats"></div>
+      <label>اسم المنتج</label>
+      <input name="name" required>
+
+      <label>كود المنتج</label>
+      <input name="code" required>
 
-<div class="card">
-  <h3>تنبيهات المخزون</h3>
-  <div id="stockAlerts"></div>
-</div>
+      <label>الباركود</label>
+      <input name="barcode">
+
+      <label>التصنيف</label>
+      <input name="category">
+
+      <label>وحدة القياس</label>
+      <input name="unit" value="قطعة">
+
+      <label>سعر الشراء</label>
+      <input name="cost"
+             type="number" min="0" step="0.01" required>
+
+      <label>سعر البيع</label>
+      <input name="price"
+             type="number" min="0" step="0.01" required>
+
+      <label>الكمية المتاحة</label>
+      <input name="quantity"
+             type="number" min="0" step="0.001" required>
+
+      <label>الحد الأدنى للمخزون</label>
+      <input name="minimum"
+             type="number" min="0" value="5" required>
+
+      <button type="submit">حفظ المنتج</button>
+    </form>
 
-</section>
+    <div class="card">
+      <h3>قائمة المنتجات</h3>
+      <input id="productSearch"
+             placeholder="بحث باسم المنتج أو الكود">
+      <div id="productsList"></div>
+    </div>
+  </section>
 
-<!-- المنتجات -->
+  <!-- المبيعات -->
+  <section id="sales" class="page">
+    <h2>إدارة المبيعات</h2>
 
-<section id="products" class="page">
+    <form id="salesForm" class="card">
 
-<h2>إدارة المنتجات</h2>
+      <label>المنتج</label>
+      <select name="product" id="saleProduct" required></select>
 
-<form id="productForm" class="card">
+      <label>الكمية</label>
+      <input name="quantity"
+             type="number" min="0.001"
+             step="0.001" required>
 
-<label>اسم المنتج</label>
-<input id="productName" required>
+      <label>الخصم</label>
+      <input name="discount"
+             type="number" min="0"
+             step="0.01" value="0">
 
-<label>كود المنتج أو الباركود</label>
-<input id="productCode" required>
+      <label>طريقة الدفع</label>
+      <select name="payment">
+        <option value="cash">نقدي</option>
+        <option value="credit">آجل</option>
+      </select>
 
-<label>سعر الشراء</label>
-<input id="purchasePrice"
-       type="number"
-       min="0"
-       step="0.01"
-       required>
+      <label>العميل</label>
+      <select name="customer"
+              id="saleCustomer"></select>
 
-<label>سعر البيع</label>
-<input id="sellingPrice"
-       type="number"
-       min="0"
-       step="0.01"
-       required>
+      <button type="submit">تسجيل البيع</button>
+    </form>
 
-<label>الكمية المتاحة</label>
-<input id="productQuantity"
-       type="number"
-       min="0"
-       step="1"
-       required>
+    <div class="card">
+      <h3>سجل المبيعات</h3>
+      <div id="salesList"></div>
+    </div>
+  </section>
 
-<label>الحد الأدنى للمخزون</label>
-<input id="minimumStock"
-       type="number"
-       min="0"
-       value="5"
-       required>
+  <!-- المشتريات -->
+  <section id="purchases" class="page">
+    <h2>إدارة المشتريات</h2>
 
-<button type="submit">
-  حفظ المنتج
-</button>
+    <form id="purchaseForm" class="card">
 
-</form>
+      <label>المورد</label>
+      <select name="supplier"
+              id="purchaseSupplier"></select>
 
-<div class="card table-wrap">
+      <label>المنتج</label>
+      <select name="product"
+              id="purchaseProduct" required></select>
 
-<h3>قائمة المنتجات</h3>
+      <label>الكمية</label>
+      <input name="quantity"
+             type="number" min="0.001"
+             step="0.001" required>
 
-<table>
-<thead>
-<tr>
-<th>المنتج</th>
-<th>الكود</th>
-<th>الكمية</th>
-<th>سعر البيع</th>
-</tr>
-</thead>
+      <label>سعر شراء الوحدة</label>
+      <input name="cost"
+             type="number" min="0"
+             step="0.01" required>
 
-<tbody id="productsTable"></tbody>
-</table>
+      <label>طريقة الدفع</label>
+      <select name="payment">
+        <option value="cash">نقدي</option>
+        <option value="credit">آجل</option>
+      </select>
 
-</div>
+      <button type="submit">تسجيل المشتريات</button>
+    </form>
 
-</section>
+    <div class="card">
+      <h3>سجل المشتريات</h3>
+      <div id="purchasesList"></div>
+    </div>
+  </section>
 
-<!-- المبيعات -->
+  <!-- العملاء -->
+  <section id="customers" class="page">
+    <h2>إدارة العملاء</h2>
 
-<section id="sales" class="page">
+    <form id="customerForm" class="card">
 
-<h2>فاتورة بيع جديدة</h2>
+      <label>اسم العميل</label>
+      <input name="name" required>
 
-<form id="salesForm" class="card">
+      <label>رقم الهاتف</label>
+      <input name="phone" type="tel">
 
-<label>اختر المنتج</label>
-<select id="saleProduct" required></select>
+      <button type="submit">إضافة عميل</button>
+    </form>
 
-<label>الكمية</label>
-<input id="saleQuantity"
-       type="number"
-       min="1"
-       step="1"
-       value="1"
-       required>
+    <div class="card" id="customersList"></div>
+  </section>
 
-<label>الخصم بالجنيه</label>
-<input id="saleDiscount"
-       type="number"
-       min="0"
-       step="0.01"
-       value="0"
-       required>
+  <!-- الموردون -->
+  <section id="suppliers" class="page">
+    <h2>إدارة الموردين</h2>
 
-<label>طريقة الدفع</label>
+    <form id="supplierForm" class="card">
 
-<select id="paymentType">
-<option value="cash">نقدي</option>
-<option value="credit">آجل</option>
-</select>
+      <label>اسم المورد</label>
+      <input name="name" required>
 
-<label>اسم العميل عند البيع الآجل</label>
-<input id="customerName">
+      <label>رقم الهاتف</label>
+      <input name="phone" type="tel">
 
-<button type="submit">
-  تسجيل البيع
-</button>
+      <button type="submit">إضافة مورد</button>
+    </form>
 
-</form>
+    <div class="card" id="suppliersList"></div>
+  </section>
 
-<div class="card table-wrap">
+  <!-- المصروفات -->
+  <section id="expenses" class="page">
+    <h2>المصروفات</h2>
 
-<h3>سجل المبيعات</h3>
+    <form id="expenseForm" class="card">
 
-<table>
-<thead>
-<tr>
-<th>رقم الفاتورة</th>
-<th>المنتج</th>
-<th>الكمية</th>
-<th>الإجمالي</th>
-<th>الدفع</th>
-</tr>
-</thead>
-
-<tbody id="salesTable"></tbody>
-</table>
-
-</div>
-
-</section>
-
-<!-- المصروفات -->
-
-<section id="expenses" class="page">
-
-<h2>مصروفات التشغيل</h2>
-
-<form id="expensesForm" class="card">
-
-<label>بيان المصروف</label>
-<input id="expenseTitle" required>
-
-<label>قيمة المصروف</label>
-<input id="expenseAmount"
-       type="number"
-       min="0.01"
-       step="0.01"
-       required>
-
-<button type="submit">
-  تسجيل المصروف
-</button>
-
-</form>
-
-<div class="card">
-<h3>المصروفات المسجلة</h3>
-<div id="expensesList"></div>
-</div>
-
-</section>
-
-<!-- التقارير -->
-
-<section id="reports" class="page">
-
-<h2>التقارير</h2>
-
-<div class="card">
-
-<div id="reportsSummary"></div>
-
-<button type="button" onclick="exportBackup()">
-  تنزيل نسخة احتياطية
-</button>
-
-</div>
-
-<div class="notice">
-هذه نسخة تجريبية تحفظ البيانات محليًا
-داخل المتصفح، وليست نظامًا محاسبيًا نهائيًا.
-</div>
-
-</section>
-
-</main>
-
-<script>
-
-const STORAGE_KEY = "daftar_smart_data";
-
-let database;
-
-try {
-  database = JSON.parse(
-    localStorage.getItem(STORAGE_KEY)
-  );
-} catch {
-  database = null;
-}
-
-if (
-  !database ||
-  !Array.isArray(database.products) ||
-  !Array.isArray(database.sales) ||
-  !Array.isArray(database.expenses)
-) {
-  database = {
-    products: [],
-    sales: [],
-    expenses: []
-  };
-}
-
-const get = id => document.getElementById(id);
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[char]
-  );
-}
-
-function money(value) {
-  return Number(value).toFixed(2) + " ج.م";
-}
-
-function sum(items, field) {
-  return items.reduce(
-    (total, item) => total + Number(item[field] || 0),
-    0
-  );
-}
-
-function notify(text) {
-  get("message").textContent = text;
-}
-
-function saveData() {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(database)
-    );
-    render();
-    return true;
-  } catch {
-    notify("تعذر حفظ البيانات في المتصفح");
-    return false;
-  }
-}
-
-function showPage(pageId) {
-  document.querySelectorAll(".page").forEach(page => {
-    page.classList.remove("active");
-  });
-
-  get(pageId).classList.add("active");
-}
-
-function render() {
-
-  const revenue = sum(database.sales, "total");
-  const cost = sum(database.sales, "cost");
-  const expenses = sum(database.expenses, "amount");
-
-  const inventoryValue = database.products.reduce(
-    (total, p) => total + p.quantity * p.purchasePrice,
-    0
-  );
-
-  const customerDebts = database.sales
-    .filter(s => s.payment === "credit")
-    .reduce((total, s) => total + s.total, 0);
-
-  const cash = database.sales
-    .filter(s => s.payment === "cash")
-    .reduce((total, s) => total + s.total, 0)
-    - expenses;
-
-  const stats = [
-    ["إجمالي المبيعات", money(revenue)],
-    ["مجمل الربح", money(revenue - cost)],
-    ["صافي الربح التقريبي",
-      money(revenue - cost - expenses)],
-    ["المصروفات", money(expenses)],
-    ["قيمة المخزون", money(inventoryValue)],
-    ["ديون العملاء", money(customerDebts)],
-    ["النقدية المتوقعة", money(cash)]
-  ];
-
-  get("statistics").innerHTML = stats.map(
-    ([title, value]) => `
-      <div class="stat">
-        ${title}
-        <strong>${value}</strong>
-      </div>
-    `
-  ).join("");
-
-  const lowStock = database.products.filter(
-    p => p.quantity <= p.minimumStock
-  );
-
-  get("stockAlerts").textContent =
-    lowStock.length
-      ? lowStock.map(p => p.name).join("، ")
-      : "لا توجد منتجات منخفضة المخزون";
-
-  get("productsTable").innerHTML =
-    database.products.map(p => `
-      <tr>
-        <td>${escapeHTML(p.name)}</td>
-        <td>${escapeHTML(p.code)}</td>
-        <td>${p.quantity}</td>
-        <td>${money(p.sellingPrice)}</td>
-      </tr>
-    `).join("");
-
-  get("saleProduct").innerHTML =
-    database.products.map(p => `
-      <option value="${escapeHTML(p.code)}">
-        ${escapeHTML(p.name)}
-        - المتاح ${p.quantity}
-      </option>
-    `).join("");
-
-  get("salesTable").innerHTML =
-    database.sales.slice().reverse().map(s => `
-      <tr>
-        <td>${s.invoice}</td>
-        <td>${escapeHTML(s.productName)}</td>
-        <td>${s.quantity}</td>
-        <td>${money(s.total)}</td>
-        <td>${s.payment === "cash" ? "نقدي" : "آجل"}</td>
-      </tr>
-    `).join("");
-
-  get("expensesList").innerHTML =
-    database.expenses.map(e => `
-      <p>
-        ${escapeHTML(e.title)}
-        : ${money(e.amount)}
-      </p>
-    `).join("");
-
-  get("reportsSummary").innerHTML = `
-    <p>عدد الفواتير: ${database.sales.length}</p>
-    <p>إجمالي المبيعات: ${money(revenue)}</p>
-    <p>مجمل الربح: ${money(revenue - cost)}</p>
-    <p>
-      صافي الربح التقريبي:
-      ${money(revenue - cost - expenses)}
-    </p>
-  `;
-}
-
-// إضافة منتج
-
-get("productForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const name = get("productName").value.trim();
-  const code = get("productCode").value.trim();
-
-  if (database.products.some(p => p.code === code)) {
-    notify("كود المنتج موجود بالفعل");
-    return;
-  }
-
-  const product = {
-    name,
-    code,
-    purchasePrice: Number(get("purchasePrice").value),
-    sellingPrice: Number(get("sellingPrice").value),
-    quantity: Number(get("productQuantity").value),
-    minimumStock: Number(get("minimumStock").value)
-  };
-
-  if (!name || !code) {
-    notify("أدخل اسم المنتج والكود");
-    return;
-  }
-
-  database.products.push(product);
-
-  if (saveData()) {
-    event.target.reset();
-    notify("تمت إضافة المنتج بنجاح");
-  }
-});
-
-// تسجيل البيع
-
-get("salesForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const code = get("saleProduct").value;
-
-  const product = database.products.find(
-    p => p.code === code
-  );
-
-  const quantity = Number(get("saleQuantity").value);
-  const discount = Number(get("saleDiscount").value);
-  const payment = get("paymentType").value;
-  const customer = get("customerName").value.trim();
-
-  if (!product) {
-    notify("اختر منتجًا أولًا");
-    return;
-  }
-
-  if (quantity <= 0 || quantity > product.quantity) {
-    notify("الكمية المطلوبة أكبر من المتاح");
-    return;
-  }
-
-  const gross = product.sellingPrice * quantity;
-
-  if (discount < 0 || discount > gross) {
-    notify("قيمة الخصم غير صحيحة");
-    return;
-  }
-
-  if (payment === "credit" && !customer) {
-    notify("أدخل اسم العميل للبيع الآجل");
-    return;
-  }
-
-  const invoice = {
-    invoice: database.sales.length + 1,
-    date: new Date().toISOString(),
-    productName: product.name,
-    quantity,
-    total: gross - discount,
-    cost: product.purchasePrice * quantity,
-    payment,
-    customer
-  };
-
-  product.quantity -= quantity;
-
-  database.sales.push(invoice);
-
-  if (saveData()) {
-    event.target.reset();
-    notify("تم تسجيل الفاتورة رقم " + invoice.invoice);
-  }
-});
-
-// المصروفات
-
-get("expensesForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const title = get("expenseTitle").value.trim();
-  const amount = Number(get("expenseAmount").value);
-
-  if (!title || amount <= 0) {
-    notify("أدخل بيانات مصروف صحيحة");
-    return;
-  }
-
-  database.expenses.push({
-    title,
-    amount,
-    date: new Date().toISOString()
-  });
-
-  if (saveData()) {
-    event.target.reset();
-    notify("تم تسجيل المصروف");
-  }
-});
-
-// النسخة الاحتياطية
-
-function exportBackup() {
-
-  const content = JSON.stringify(database, null, 2);
-
-  const blob = new Blob(
-    [content],
-    { type: "application/json" }
-  );
-
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "daftar_smart_backup.json";
-
-  link.click();
-
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-render();
-
-</script>
-
-</body>
-</html>
+      <label>بيان المصروف</label>
+      <input name="title
