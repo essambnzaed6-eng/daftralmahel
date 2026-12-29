@@ -275,3 +275,370 @@ tr:hover{background:#f8fafc}
 </main>
 
 <script>
+// ========== DATA ==========
+const DB_KEY = 'smart_shop_v1';
+let DB = { products:[], sales:[], purchases:[], customers:[], suppliers:[], expenses:[], collections:[], supplierPayments:[], settings:{ currency:'ج.م', storeName:'محل ذكي' } };
+function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+function loadDB() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (raw) { try { DB = JSON.parse(raw); } catch(e) { seedData(); } }
+  else { seedData(); }
+}
+function seedData() {
+  DB.products = [
+    { id:uid(), name:'شاي', code:'P001', barcode:'', category:'مواد غذائية', unit:'عبوة', cost:45, price:60, quantity:50, minimum:10 },
+    { id:uid(), name:'سكر', code:'P002', barcode:'', category:'مواد غذائية', unit:'كيس', cost:28, price:35, quantity:100, minimum:20 },
+    { id:uid(), name:'زيت', code:'P003', barcode:'', category:'مواد غذائية', unit:'زجاجة', cost:75, price:92, quantity:35, minimum:10 }
+  ];
+  DB.customers = [{ id:uid(), name:'أحمد محمد', phone:'01012345678' }];
+  DB.suppliers = [{ id:uid(), name:'شركة التوزيع', phone:'01000000000' }];
+  DB.sales = []; DB.purchases = []; DB.expenses = []; DB.collections = []; DB.supplierPayments = [];
+  saveDB();
+}
+
+// ========== HELPERS ==========
+function uid() { return 'id_' + Math.random().toString(36).substr(2,9) + Date.now().toString(36); }
+function fmt(n) { return Number(n||0).toFixed(2); }
+function fmtMoney(n) { return fmt(n) + ' ' + DB.settings.currency; }
+function today() { return new Date().toISOString().split('T')[0]; }
+function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function msg(text, type='success') {
+  const el = document.getElementById('message');
+  el.textContent = text;
+  el.className = type;
+  setTimeout(() => { el.className = ''; el.textContent = ''; }, 3000);
+}
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('#navigation button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'products') renderProductsList();
+  if (id === 'sales') renderSalesList();
+  if (id === 'purchases') renderPurchasesList();
+  if (id === 'customers') renderCustomersList();
+  if (id === 'suppliers') renderSuppliersList();
+  if (id === 'expenses') renderExpensesList();
+  if (id === 'collections') renderCollectionsList();
+  if (id === 'supplierPayments') renderSupplierPaymentsList();
+  if (id === 'reports') renderReports();
+}
+
+// ========== PRODUCTS ==========
+document.getElementById('productForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  const data = {
+    id: uid(),
+    name: f.name.value.trim(),
+    code: f.code.value.trim(),
+    barcode: f.barcode.value.trim(),
+    category: f.category.value.trim(),
+    unit: f.unit.value.trim() || 'قطعة',
+    cost: Number(f.cost.value),
+    price: Number(f.price.value),
+    quantity: Number(f.quantity.value),
+    minimum: Number(f.minimum.value)
+  };
+  if (!data.name || !data.code || !data.price) { msg('⚠️ املأ الحقول المطلوبة', 'error'); return; }
+  DB.products.push(data);
+  saveDB();
+  f.reset();
+  renderProductsList();
+  refreshSelects();
+  msg('✅ تم حفظ المنتج');
+};
+function renderProductsList() {
+  const q = (document.getElementById('productSearch').value || '').trim().toLowerCase();
+  const list = DB.products.filter(p => !q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q));
+  const div = document.getElementById('productsList');
+  if (list.length === 0) { div.innerHTML = '<p class="empty">لا توجد منتجات</p>'; return; }
+  div.innerHTML = `<table><thead><tr><th>الاسم</th><th>الكود</th><th>الشراء</th><th>البيع</th><th>المخزون</th><th>إجراءات</th></tr></thead><tbody>${list.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.code)}</td><td>${fmtMoney(p.cost)}</td><td>${fmtMoney(p.price)}</td><td>${p.quantity} ${esc(p.unit)}</td><td><button class="btn-edit" onclick="deleteProduct('${p.id}')">🗑️</button></td></tr>`).join('')}</tbody></table>`;
+}
+function deleteProduct(id) {
+  if (!confirm('حذف المنتج؟')) return;
+  DB.products = DB.products.filter(p => p.id !== id);
+  saveDB(); renderProductsList(); msg('🗑️ تم الحذف');
+}
+document.getElementById('productSearch').oninput = renderProductsList;
+
+// ========== SALES ==========
+document.getElementById('salesForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  const product = DB.products.find(p => p.id === f.product.value);
+  if (!product) { msg('⚠️ المنتج غير موجود', 'error'); return; }
+  const qty = Number(f.quantity.value);
+  if (qty > product.quantity) { msg('⚠️ الكمية أكبر من المخزون', 'error'); return; }
+  const discount = Number(f.discount.value) || 0;
+  const total = product.price * qty - discount;
+  const sale = {
+    id: uid(),
+    date: new Date().toISOString(),
+    productId: product.id,
+    productName: product.name,
+    quantity: qty,
+    price: product.price,
+    cost: product.cost,
+    discount: discount,
+    total: total,
+    payment: f.payment.value,
+    customerId: f.customer.value || null
+  };
+  product.quantity -= qty;
+  DB.sales.push(sale);
+  saveDB();
+  f.reset();
+  renderSalesList();
+  refreshSelects();
+  msg('✅ تم تسجيل البيع');
+};
+function renderSalesList() {
+  const div = document.getElementById('salesList');
+  if (DB.sales.length === 0) { div.innerHTML = '<p class="empty">لا توجد مبيعات</p>'; return; }
+  const list = [...DB.sales].reverse().slice(0, 50);
+  div.innerHTML = `<table><thead><tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>الإجمالي</th><th>الدفع</th></tr></thead><tbody>${list.map(s => {
+    const cust = s.customerId ? DB.customers.find(c => c.id === s.customerId) : null;
+    return `<tr><td>${new Date(s.date).toLocaleDateString('ar-EG')}</td><td>${esc(s.productName)}</td><td>${s.quantity}</td><td>${fmtMoney(s.total)}</td><td>${s.payment === 'cash' ? '💵' : '📝'} ${cust ? esc(cust.name) : ''}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+// ========== PURCHASES ==========
+document.getElementById('purchaseForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  const product = DB.products.find(p => p.id === f.product.value);
+  if (!product) { msg('⚠️ المنتج غير موجود', 'error'); return; }
+  const qty = Number(f.quantity.value);
+  const cost = Number(f.cost.value);
+  const purchase = {
+    id: uid(),
+    date: new Date().toISOString(),
+    productId: product.id,
+    productName: product.name,
+    supplierId: f.supplier.value || null,
+    quantity: qty,
+    cost: cost,
+    total: cost * qty,
+    payment: f.payment.value
+  };
+  product.quantity += qty;
+  product.cost = cost;
+  DB.purchases.push(purchase);
+  saveDB();
+  f.reset();
+  renderPurchasesList();
+  refreshSelects();
+  msg('✅ تم تسجيل المشتريات');
+};
+function renderPurchasesList() {
+  const div = document.getElementById('purchasesList');
+  if (DB.purchases.length === 0) { div.innerHTML = '<p class="empty">لا توجد مشتريات</p>'; return; }
+  const list = [...DB.purchases].reverse().slice(0, 50);
+  div.innerHTML = `<table><thead><tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>الإجمالي</th><th>المورد</th></tr></thead><tbody>${list.map(p => {
+    const sup = p.supplierId ? DB.suppliers.find(s => s.id === p.supplierId) : null;
+    return `<tr><td>${new Date(p.date).toLocaleDateString('ar-EG')}</td><td>${esc(p.productName)}</td><td>${p.quantity}</td><td>${fmtMoney(p.total)}</td><td>${sup ? esc(sup.name) : '—'}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+// ========== CUSTOMERS ==========
+document.getElementById('customerForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  DB.customers.push({ id: uid(), name: f.name.value.trim(), phone: f.phone.value.trim() });
+  saveDB(); f.reset(); renderCustomersList(); refreshSelects();
+  msg('✅ تم إضافة العميل');
+};
+function renderCustomersList() {
+  const div = document.getElementById('customersList');
+  if (DB.customers.length === 0) { div.innerHTML = '<p class="empty">لا يوجد عملاء</p>'; return; }
+  div.innerHTML = `<table><thead><tr><th>الاسم</th><th>الهاتف</th><th>الرصيد المستحق</th><th>إجراءات</th></tr></thead><tbody>${DB.customers.map(c => {
+    const debt = DB.sales.filter(s => s.customerId === c.id && s.payment === 'credit').reduce((sum,s) => sum + s.total, 0) - DB.collections.filter(col => col.customerId === c.id).reduce((sum,col) => sum + col.amount, 0);
+    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone || '—')}</td><td>${debt > 0 ? fmtMoney(debt) : '0.00'}</td><td><button class="btn-danger" onclick="deleteCustomer('${c.id}')">🗑️</button></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function deleteCustomer(id) {
+  if (!confirm('حذف العميل؟')) return;
+  DB.customers = DB.customers.filter(c => c.id !== id);
+  saveDB(); renderCustomersList(); refreshSelects();
+  msg('🗑️ تم الحذف');
+}
+
+// ========== SUPPLIERS ==========
+document.getElementById('supplierForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  DB.suppliers.push({ id: uid(), name: f.name.value.trim(), phone: f.phone.value.trim() });
+  saveDB(); f.reset(); renderSuppliersList(); refreshSelects();
+  msg('✅ تم إضافة المورد');
+};
+function renderSuppliersList() {
+  const div = document.getElementById('suppliersList');
+  if (DB.suppliers.length === 0) { div.innerHTML = '<p class="empty">لا يوجد موردين</p>'; return; }
+  div.innerHTML = `<table><thead><tr><th>الاسم</th><th>الهاتف</th><th>المستحق له</th><th>إجراءات</th></tr></thead><tbody>${DB.suppliers.map(s => {
+    const owed = DB.purchases.filter(p => p.supplierId === s.id && p.payment === 'credit').reduce((sum,p) => sum + p.total, 0) - DB.supplierPayments.filter(sp => sp.supplierId === s.id).reduce((sum,sp) => sum + sp.amount, 0);
+    return `<tr><td>${esc(s.name)}</td><td>${esc(s.phone || '—')}</td><td>${owed > 0 ? fmtMoney(owed) : '0.00'}</td><td><button class="btn-danger" onclick="deleteSupplier('${s.id}')">🗑️</button></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function deleteSupplier(id) {
+  if (!confirm('حذف المورد؟')) return;
+  DB.suppliers = DB.suppliers.filter(s => s.id !== id);
+  saveDB(); renderSuppliersList(); refreshSelects();
+  msg('🗑️ تم الحذف');
+}
+
+// ========== EXPENSES ==========
+document.getElementById('expenseForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  DB.expenses.push({
+    id: uid(), title: f.title.value.trim(), amount: Number(f.amount.value),
+    category: f.category.value, date: f.date.value || today(), notes: f.notes.value.trim()
+  });
+  saveDB(); f.reset(); renderExpensesList();
+  msg('✅ تم تسجيل المصروف');
+};
+function renderExpensesList() {
+  const div = document.getElementById('expensesList');
+  if (DB.expenses.length === 0) { div.innerHTML = '<p class="empty">لا توجد مصروفات</p>'; return; }
+  const list = [...DB.expenses].reverse().slice(0, 50);
+  div.innerHTML = `<table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>التصنيف</th><th>إجراءات</th></tr></thead><tbody>${list.map(e => `<tr><td>${e.date}</td><td>${esc(e.title)}</td><td>${fmtMoney(e.amount)}</td><td>${esc(e.category)}</td><td><button class="btn-danger" onclick="deleteExpense('${e.id}')">🗑️</button></td></tr>`).join('')}</tbody></table>`;
+}
+function deleteExpense(id) {
+  if (!confirm('حذف المصروف؟')) return;
+  DB.expenses = DB.expenses.filter(e => e.id !== id);
+  saveDB(); renderExpensesList();
+  msg('🗑️ تم الحذف');
+}
+  // ========== COLLECTIONS ==========
+document.getElementById('collectionForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  const customerId = f.customer.value;
+  if (!customerId) { msg('⚠️ اختر العميل', 'error'); return; }
+  const amount = Number(f.amount.value);
+  if (!amount) { msg('⚠️ املأ المبلغ', 'error'); return; }
+  DB.collections.push({
+    id: uid(), customerId, amount,
+    method: f.method.value, notes: f.notes.value.trim(),
+    date: new Date().toISOString()
+  });
+  saveDB(); f.reset(); renderCollectionsList(); refreshSelects();
+  msg('✅ تم تسجيل التحصيل');
+};
+function renderCollectionsList() {
+  const div = document.getElementById('collectionsList');
+  if (DB.collections.length === 0) { div.innerHTML = '<p class="empty">لا توجد تحصيلات</p>'; return; }
+  const list = [...DB.collections].reverse().slice(0, 50);
+  div.innerHTML = `<table><thead><tr><th>التاريخ</th><th>العميل</th><th>المبلغ</th><th>الطريقة</th><th>ملاحظات</th></tr></thead><tbody>${list.map(c => {
+    const cust = DB.customers.find(x => x.id === c.customerId);
+    return `<tr><td>${new Date(c.date).toLocaleDateString('ar-EG')}</td><td>${cust ? esc(cust.name) : '—'}</td><td>${fmtMoney(c.amount)}</td><td>${c.method}</td><td>${esc(c.notes || '')}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+// ========== SUPPLIER PAYMENTS ==========
+document.getElementById('supplierPaymentForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  const supplierId = f.supplier.value;
+  if (!supplierId) { msg('⚠️ اختر المورد', 'error'); return; }
+  const amount = Number(f.amount.value);
+  if (!amount) { msg('⚠️ املأ المبلغ', 'error'); return; }
+  DB.supplierPayments.push({
+    id: uid(), supplierId, amount,
+    method: f.method.value, notes: f.notes.value.trim(),
+    date: new Date().toISOString()
+  });
+  saveDB(); f.reset(); renderSupplierPaymentsList(); refreshSelects();
+  msg('✅ تم تسجيل السداد');
+};
+function renderSupplierPaymentsList() {
+  const div = document.getElementById('supplierPaymentsList');
+  if (DB.supplierPayments.length === 0) { div.innerHTML = '<p class="empty">لا توجد مدفوعات</p>'; return; }
+  const list = [...DB.supplierPayments].reverse().slice(0, 50);
+  div.innerHTML = `<table><thead><tr><th>التاريخ</th><th>المورد</th><th>المبلغ</th><th>الطريقة</th><th>ملاحظات</th></tr></thead><tbody>${list.map(sp => {
+    const sup = DB.suppliers.find(x => x.id === sp.supplierId);
+    return `<tr><td>${new Date(sp.date).toLocaleDateString('ar-EG')}</td><td>${sup ? esc(sup.name) : '—'}</td><td>${fmtMoney(sp.amount)}</td><td>${sp.method}</td><td>${esc(sp.notes || '')}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+  const totalProducts = DB.products.length;
+  const stockValue = DB.products.reduce((s, p) => s + p.cost * p.quantity, 0);
+  const lowStock = DB.products.filter(p => p.quantity <= p.minimum).length;
+  const totalSales = DB.sales.reduce((s, x) => s + x.total, 0);
+  const totalPurchases = DB.purchases.reduce((s, x) => s + x.total, 0);
+  const totalExpenses = DB.expenses.reduce((s, x) => s + x.amount, 0);
+  const totalProfit = DB.sales.reduce((s, x) => s + (x.price - x.cost) * x.quantity - x.discount, 0);
+  const netProfit = totalProfit - totalExpenses;
+  document.getElementById('statistics').innerHTML = `
+    <div class="stat"><h4>إجمالي المنتجات</h4><p>${totalProducts}</p></div>
+    <div class="stat"><h4>قيمة المخزون</h4><p>${fmtMoney(stockValue)}</p></div>
+    <div class="stat"><h4>إجمالي المبيعات</h4><p>${fmtMoney(totalSales)}</p></div>
+    <div class="stat"><h4>صافي الأرباح</h4><p>${fmtMoney(netProfit)}</p></div>
+  `;
+  const alerts = DB.products.filter(p => p.quantity <= p.minimum);
+  const div = document.getElementById('stockAlerts');
+  if (alerts.length === 0) { div.innerHTML = '<p class="empty">✅ لا توجد تنبيهات</p>'; return; }
+  div.innerHTML = alerts.map(p => `<div class="alert-item ${p.quantity === 0 ? 'danger' : ''}">⚠️ ${esc(p.name)} — متبقي ${p.quantity} ${esc(p.unit)} (الحد الأدنى: ${p.minimum})</div>`).join('');
+}
+
+// ========== REPORTS ==========
+function renderReports() {
+  const totalSales = DB.sales.reduce((s, x) => s + x.total, 0);
+  const totalProfit = DB.sales.reduce((s, x) => s + (x.price - x.cost) * x.quantity - x.discount, 0);
+  const totalExpenses = DB.expenses.reduce((s, x) => s + x.amount, 0);
+  const netProfit = totalProfit - totalExpenses;
+  const totalPurchases = DB.purchases.reduce((s, x) => s + x.total, 0);
+  document.getElementById('profitReport').innerHTML = `
+    <table>
+      <tr><th>إجمالي المبيعات</th><td>${fmtMoney(totalSales)}</td></tr>
+      <tr><th>إجمالي المشتريات</th><td>${fmtMoney(totalPurchases)}</td></tr>
+      <tr><th>إجمالي المصروفات</th><td>${fmtMoney(totalExpenses)}</td></tr>
+      <tr><th>إجمالي الربح</th><td>${fmtMoney(totalProfit)}</td></tr>
+      <tr><th><strong>صافي الربح</strong></th><td><strong>${fmtMoney(netProfit)}</strong></td></tr>
+    </table>
+  `;
+  const todayStr = today();
+  const todaySales = DB.sales.filter(s => s.date.startsWith(todayStr));
+  const todayTotal = todaySales.reduce((s, x) => s + x.total, 0);
+  document.getElementById('salesReport').innerHTML = `
+    <table>
+      <tr><th>مبيعات اليوم</th><td>${fmtMoney(todayTotal)}</td></tr>
+      <tr><th>عدد الفواتير اليوم</th><td>${todaySales.length}</td></tr>
+      <tr><th>إجمالي الفواتير</th><td>${DB.sales.length}</td></tr>
+    </table>
+  `;
+}
+
+// ========== REFRESH SELECTS ==========
+function refreshSelects() {
+  const productOpts = DB.products.map(p => `<option value="${p.id}">${esc(p.name)} (${p.quantity} ${esc(p.unit)})</option>`).join('');
+  const customerOpts = '<option value="">-- بدون عميل --</option>' + DB.customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const supplierOpts = '<option value="">-- بدون مورد --</option>' + DB.suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  const supplierOptsReq = DB.suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  const customerOptsReq = DB.customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  
+  const sp = document.getElementById('saleProduct'); if (sp) sp.innerHTML = productOpts;
+  const sc = document.getElementById('saleCustomer'); if (sc) sc.innerHTML = customerOpts;
+  const pp = document.getElementById('purchaseProduct'); if (pp) pp.innerHTML = productOpts;
+  const ps = document.getElementById('purchaseSupplier'); if (ps) ps.innerHTML = supplierOpts;
+  const cc = document.getElementById('collectionCustomer'); if (cc) cc.innerHTML = customerOptsReq;
+  const pm = document.getElementById('paymentSupplier'); if (pm) pm.innerHTML = supplierOptsReq;
+}
+
+// ========== INIT ==========
+loadDB();
+refreshSelects();
+renderDashboard();
+renderProductsList();
+renderSalesList();
+renderPurchasesList();
+renderCustomersList();
+renderSuppliersList();
+renderExpensesList();
+renderCollectionsList();
+renderSupplierPaymentsList();
+renderReports();
