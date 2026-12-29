@@ -1,17 +1,61 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#075985">
-
-  <title>دفتر المحل الذكي</title>
-
-  <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="manifest.webmanifest">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#075985">
+<title>دفتر المحل الذكي</title>
+<style>
+*{font-family:'Cairo',sans-serif;margin:0;padding:0;box-sizing:border-box}
+body{background:#f1f5f9;color:#1e293b;min-height:100vh;padding-bottom:2rem}
+header{background:linear-gradient(135deg,#075985,#0369a1);color:#fff;padding:1.5rem;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+header h1{font-size:1.75rem;font-weight:900;margin-bottom:.3rem}
+header p{font-size:.9rem;opacity:.9}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;padding:1rem;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.05);position:sticky;top:0;z-index:100}
+nav button{flex:1 1 auto;min-width:140px;padding:.6rem 1rem;border:none;background:#e0f2fe;color:#075985;border-radius:.75rem;font-weight:700;font-size:.85rem;cursor:pointer;transition:.2s}
+nav button:hover{background:#bae6fd}
+nav button.active{background:linear-gradient(135deg,#075985,#0369a1);color:#fff;box-shadow:0 4px 12px rgba(7,89,133,.3)}
+main{padding:1.5rem;max-width:1400px;margin:0 auto}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+h2{font-size:1.5rem;font-weight:900;color:#075985;margin-bottom:1rem}
+h3{font-size:1.1rem;font-weight:700;color:#0f172a;margin-bottom:.75rem}
+.card{background:#fff;border-radius:1rem;padding:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem}
+form label{display:block;font-weight:700;font-size:.85rem;color:#475569;margin-top:.75rem;margin-bottom:.25rem}
+form input,form select,form button{width:100%;padding:.6rem .9rem;border:1.5px solid #e2e8f0;border-radius:.75rem;font-size:.9rem;outline:none;transition:.2s;background:#fff;color:#1e293b}
+form input:focus,form select:focus{border-color:#075985;box-shadow:0 0 0 3px rgba(7,89,133,.12)}
+form button[type=submit]{margin-top:1rem;background:linear-gradient(135deg,#075985,#0369a1);color:#fff;font-weight:900;cursor:pointer;border:none;transition:.2s}
+form button[type=submit]:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(7,89,133,.3)}
+input[type=search],#productSearch{padding:.55rem .9rem;border:1.5px solid #e2e8f0;border-radius:.75rem;width:100%;margin-bottom:.75rem;outline:none}
+input[type=search]:focus{border-color:#075985}
+#message{padding:.75rem;border-radius:.75rem;margin-bottom:1rem;font-weight:700;display:none}
+#message.success{display:block;background:#dcfce7;color:#166534;border:1px solid #86efac}
+#message.error{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:.6rem;text-align:right;border-bottom:1px solid #f1f5f9}
+th{background:#f8fafc;color:#475569;font-weight:700}
+tr:hover{background:#f8fafc}
+.stat{padding:1rem;border-radius:1rem;background:linear-gradient(135deg,#075985,#0369a1);color:#fff;text-align:center}
+.stat h4{font-size:.75rem;font-weight:700;opacity:.9;margin-bottom:.3rem}
+.stat p{font-size:1.5rem;font-weight:900}
+.btn-danger{background:#fee2e2;color:#991b1b;border:none;padding:.35rem .7rem;border-radius:.5rem;font-weight:700;cursor:pointer;font-size:.75rem;margin-right:.25rem}
+.btn-danger:hover{background:#fecaca}
+.btn-edit{background:#dbeafe;color:#1e40af;border:none;padding:.35rem .7rem;border-radius:.5rem;font-weight:700;cursor:pointer;font-size:.75rem;margin-right:.25rem}
+.btn-edit:hover{background:#bfdbfe}
+.alert-item{padding:.75rem;background:#fef3c7;border-right:4px solid #f59e0b;border-radius:.5rem;margin-bottom:.5rem;font-size:.85rem}
+.alert-item.danger{background:#fee2e2;border-color:#dc2626}
+.empty{text-align:center;padding:1.5rem;color:#94a3b8;font-size:.9rem}
+@media (max-width:640px){
+  nav{padding:.75rem}
+  nav button{min-width:100px;padding:.5rem .7rem;font-size:.75rem}
+  main{padding:1rem}
+  h2{font-size:1.25rem}
+  form input,form select,form button{padding:.55rem .75rem;font-size:.85rem}
+}
+</style>
 </head>
-
 <body>
 
 <header>
@@ -19,103 +63,79 @@
   <p>إدارة محلك ومتابعة أرباحك من مكان واحد</p>
 </header>
 
-<nav id="navigation"></nav>
+<nav id="navigation">
+  <button onclick="showPage('dashboard',this)" class="active">📊 لوحة التحكم</button>
+  <button onclick="showPage('products',this)">📦 المنتجات</button>
+  <button onclick="showPage('sales',this)">🛒 المبيعات</button>
+  <button onclick="showPage('purchases',this)">📥 المشتريات</button>
+  <button onclick="showPage('customers',this)">👥 العملاء</button>
+  <button onclick="showPage('suppliers',this)">🏭 الموردين</button>
+  <button onclick="showPage('expenses',this)">💸 المصروفات</button>
+  <button onclick="showPage('collections',this)">💰 تحصيل الديون</button>
+  <button onclick="showPage('supplierPayments',this)">💳 سداد الموردين</button>
+  <button onclick="showPage('reports',this)">📈 التقارير</button>
+</nav>
 
 <main>
-
   <p id="message" role="status"></p>
 
   <!-- لوحة التحكم -->
   <section id="dashboard" class="page active">
     <h2>لوحة التحكم</h2>
     <div id="statistics" class="grid"></div>
-
     <div class="card">
-      <h3>تنبيهات المخزون</h3>
+      <h3>⚠️ تنبيهات المخزون</h3>
       <div id="stockAlerts"></div>
     </div>
   </section>
 
   <!-- المنتجات -->
   <section id="products" class="page">
-    <h2>إدارة المنتجات</h2>
-
+    <h2>📦 إدارة المنتجات</h2>
     <form id="productForm" class="card">
-
       <label>اسم المنتج</label>
       <input name="name" required>
-
       <label>كود المنتج</label>
       <input name="code" required>
-
       <label>الباركود</label>
       <input name="barcode">
-
       <label>التصنيف</label>
       <input name="category">
-
       <label>وحدة القياس</label>
       <input name="unit" value="قطعة">
-
       <label>سعر الشراء</label>
-      <input name="cost"
-             type="number" min="0" step="0.01" required>
-
+      <input name="cost" type="number" min="0" step="0.01" required>
       <label>سعر البيع</label>
-      <input name="price"
-             type="number" min="0" step="0.01" required>
-
+      <input name="price" type="number" min="0" step="0.01" required>
       <label>الكمية المتاحة</label>
-      <input name="quantity"
-             type="number" min="0" step="0.001" required>
-
+      <input name="quantity" type="number" min="0" step="0.001" required>
       <label>الحد الأدنى للمخزون</label>
-      <input name="minimum"
-             type="number" min="0" value="5" required>
-
-      <button type="submit">حفظ المنتج</button>
+      <input name="minimum" type="number" min="0" value="5" required>
+      <button type="submit">💾 حفظ المنتج</button>
     </form>
-
     <div class="card">
       <h3>قائمة المنتجات</h3>
-      <input id="productSearch"
-             placeholder="بحث باسم المنتج أو الكود">
+      <input id="productSearch" placeholder="🔍 بحث باسم المنتج أو الكود">
       <div id="productsList"></div>
     </div>
   </section>
 
   <!-- المبيعات -->
   <section id="sales" class="page">
-    <h2>إدارة المبيعات</h2>
-
+    <h2>🛒 إدارة المبيعات</h2>
     <form id="salesForm" class="card">
-
       <label>المنتج</label>
       <select name="product" id="saleProduct" required></select>
-
       <label>الكمية</label>
-      <input name="quantity"
-             type="number" min="0.001"
-             step="0.001" required>
-
+      <input name="quantity" type="number" min="0.001" step="0.001" required>
       <label>الخصم</label>
-      <input name="discount"
-             type="number" min="0"
-             step="0.01" value="0">
-
+      <input name="discount" type="number" min="0" step="0.01" value="0">
       <label>طريقة الدفع</label>
-      <select name="payment">
-        <option value="cash">نقدي</option>
-        <option value="credit">آجل</option>
-      </select>
-
+      <select name="payment"><option value="cash">نقدي</option><option value="credit">آجل</option></select>
       <label>العميل</label>
-      <select name="customer"
-              id="saleCustomer"></select>
-
-      <button type="submit">تسجيل البيع</button>
+      <select name="customer" id="saleCustomer"></select>
+      <button type="submit">💾 تسجيل البيع</button>
     </form>
-
     <div class="card">
       <h3>سجل المبيعات</h3>
       <div id="salesList"></div>
@@ -124,37 +144,20 @@
 
   <!-- المشتريات -->
   <section id="purchases" class="page">
-    <h2>إدارة المشتريات</h2>
-
+    <h2>📥 إدارة المشتريات</h2>
     <form id="purchaseForm" class="card">
-
       <label>المورد</label>
-      <select name="supplier"
-              id="purchaseSupplier"></select>
-
+      <select name="supplier" id="purchaseSupplier"></select>
       <label>المنتج</label>
-      <select name="product"
-              id="purchaseProduct" required></select>
-
+      <select name="product" id="purchaseProduct" required></select>
       <label>الكمية</label>
-      <input name="quantity"
-             type="number" min="0.001"
-             step="0.001" required>
-
+      <input name="quantity" type="number" min="0.001" step="0.001" required>
       <label>سعر شراء الوحدة</label>
-      <input name="cost"
-             type="number" min="0"
-             step="0.01" required>
-
+      <input name="cost" type="number" min="0" step="0.01" required>
       <label>طريقة الدفع</label>
-      <select name="payment">
-        <option value="cash">نقدي</option>
-        <option value="credit">آجل</option>
-      </select>
-
-      <button type="submit">تسجيل المشتريات</button>
+      <select name="payment"><option value="cash">نقدي</option><option value="credit">آجل</option></select>
+      <button type="submit">💾 تسجيل المشتريات</button>
     </form>
-
     <div class="card">
       <h3>سجل المشتريات</h3>
       <div id="purchasesList"></div>
@@ -163,141 +166,112 @@
 
   <!-- العملاء -->
   <section id="customers" class="page">
-    <h2>إدارة العملاء</h2>
-
+    <h2>👥 إدارة العملاء</h2>
     <form id="customerForm" class="card">
-
       <label>اسم العميل</label>
       <input name="name" required>
-
       <label>رقم الهاتف</label>
       <input name="phone" type="tel">
-
-      <button type="submit">إضافة عميل</button>
+      <button type="submit">💾 إضافة عميل</button>
     </form>
-
     <div class="card" id="customersList"></div>
   </section>
 
-  <!-- الموردون -->
+  <!-- الموردين -->
   <section id="suppliers" class="page">
-    <h2>إدارة الموردين</h2>
-
+    <h2>🏭 إدارة الموردين</h2>
     <form id="supplierForm" class="card">
-
       <label>اسم المورد</label>
       <input name="name" required>
-
       <label>رقم الهاتف</label>
       <input name="phone" type="tel">
-
-      <button type="submit">إضافة مورد</button>
+      <button type="submit">💾 إضافة مورد</button>
     </form>
-
     <div class="card" id="suppliersList"></div>
   </section>
 
   <!-- المصروفات -->
   <section id="expenses" class="page">
-    <h2>المصروفات</h2>
-
+    <h2>💸 المصروفات</h2>
     <form id="expenseForm" class="card">
-<!-- تحصيل ديون العملاء -->
-
-<section id="collections" class="page">
-
-  <h2>💰 تحصيل ديون العملاء</h2>
-
-  <form id="collectionForm" class="card">
-
-    <label>اختر العميل</label>
-    <select id="collectionCustomer"
-            name="customer" required>
-    </select>
-
-    <label>المبلغ المطلوب تحصيله</label>
-    <input
-      name="amount"
-      type="number"
-      min="0.01"
-      step="0.01"
-      required
-    >
-
-    <label>طريقة التحصيل</label>
-    <select name="method">
-      <option value="cash">نقدي</option>
-      <option value="bank">تحويل بنكي</option>
-      <option value="wallet">محفظة إلكترونية</option>
-    </select>
-
-    <label>ملاحظات</label>
-    <input name="notes">
-
-    <button type="submit">
-      تسجيل التحصيل
-    </button>
-
-  </form>
-
-  <div class="card">
-
-    <h3>سجل التحصيلات</h3>
-
-    <div id="collectionsList"></div>
-
-  </div>
-
-</section>
-
-
-<!-- سداد ديون الموردين -->
-
-<section id="supplierPayments" class="page">
-
-  <h2>💳 سداد مستحقات الموردين</h2>
-
-  <form id="supplierPaymentForm" class="card">
-
-    <label>اختر المورد</label>
-    <select id="paymentSupplier"
-            name="supplier" required>
-    </select>
-
-    <label>المبلغ المطلوب سداده</label>
-    <input
-      name="amount"
-      type="number"
-      min="0.01"
-      step="0.01"
-      required
-    >
-
-    <label>طريقة السداد</label>
-    <select name="method">
-      <option value="cash">نقدي</option>
-      <option value="bank">تحويل بنكي</option>
-      <option value="wallet">محفظة إلكترونية</option>
-    </select>
-
-    <label>ملاحظات</label>
-    <input name="notes">
-
-    <button type="submt">
-      تسجيل السداد
-    </button>
-
-  </form>
-
-  <div class="card">
-
-    <h3>سجل مدفوعات الموردين</h3>
-
-    <div id="supplierPaymentsList"></div>
-
-  </div>
-
-</section>
-
       <label>بيان المصروف</label>
-      <input name="title
+      <input name="title" required>
+      <label>المبلغ</label>
+      <input name="amount" type="number" min="0.01" step="0.01" required>
+      <label>التصنيف</label>
+      <select name="category">
+        <option value="general">عام</option>
+        <option value="rent">إيجار</option>
+        <option value="salary">رواتب</option>
+        <option value="utilities">فواتير</option>
+        <option value="transport">مواصلات</option>
+        <option value="other">أخرى</option>
+      </select>
+      <label>التاريخ</label>
+      <input name="date" type="date" required>
+      <label>ملاحظات</label>
+      <input name="notes">
+      <button type="submit">💾 تسجيل المصروف</button>
+    </form>
+    <div class="card">
+      <h3>سجل المصروفات</h3>
+      <div id="expensesList"></div>
+    </div>
+  </section>
+
+  <!-- تحصيل ديون العملاء -->
+  <section id="collections" class="page">
+    <h2>💰 تحصيل ديون العملاء</h2>
+    <form id="collectionForm" class="card">
+      <label>اختر العميل</label>
+      <select id="collectionCustomer" name="customer" required></select>
+      <label>المبلغ المطلوب تحصيله</label>
+      <input name="amount" type="number" min="0.01" step="0.01" required>
+      <label>طريقة التحصيل</label>
+      <select name="method"><option value="cash">نقدي</option><option value="bank">تحويل بنكي</option><option value="wallet">محفظة إلكترونية</option></select>
+      <label>ملاحظات</label>
+      <input name="notes">
+      <button type="submit">💾 تسجيل التحصيل</button>
+    </form>
+    <div class="card">
+      <h3>سجل التحصيلات</h3>
+      <div id="collectionsList"></div>
+    </div>
+  </section>
+
+  <!-- سداد ديون الموردين -->
+  <section id="supplierPayments" class="page">
+    <h2>💳 سداد مستحقات الموردين</h2>
+    <form id="supplierPaymentForm" class="card">
+      <label>اختر المورد</label>
+      <select id="paymentSupplier" name="supplier" required></select>
+      <label>المبلغ المطلوب سداده</label>
+      <input name="amount" type="number" min="0.01" step="0.01" required>
+      <label>طريقة السداد</label>
+      <select name="method"><option value="cash">نقدي</option><option value="bank">تحويل بنكي</option><option value="wallet">محفظة إلكترونية</option></select>
+      <label>ملاحظات</label>
+      <input name="notes">
+      <button type="submit">💾 تسجيل السداد</button>
+    </form>
+    <div class="card">
+      <h3>سجل مدفوعات الموردين</h3>
+      <div id="supplierPaymentsList"></div>
+    </div>
+  </section>
+
+  <!-- التقارير -->
+  <section id="reports" class="page">
+    <h2>📈 التقارير</h2>
+    <div class="card">
+      <h3>💰 تقرير الأرباح</h3>
+      <div id="profitReport"></div>
+    </div>
+    <div class="card">
+      <h3>📊 تقرير المبيعات</h3>
+      <div id="salesReport"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
