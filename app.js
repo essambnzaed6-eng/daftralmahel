@@ -91,6 +91,20 @@ function formData(form) {
 }
 
 // التنقل
+const pages = [
+  ["dashboard", "الرئيسية"],
+  ["products", "المنتجات"],
+  ["sales", "المبيعات"],
+  ["purchases", "المشتريات"],
+  ["customers", "العملاء"],
+  ["collections", "التحصيلات"],
+  ["suppliers", "الموردون"],
+  ["supplierPayments", "سداد الموردين"],
+  ["expenses", "المصروفات"],
+  ["inventory", "المخزون"],
+  ["reports", "التقارير"],
+  ["settings", "الإعدادات"]
+];
 
 const pages = [
   ["dashboard", "الرئيسية"],
